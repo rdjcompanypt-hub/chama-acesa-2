@@ -41,6 +41,8 @@ canvas#cv{width:100%;height:auto;display:block;border-radius:8px}
 .row>*{flex:1 1 140px}
 input[type=range]{width:100%;accent-color:var(--gold);height:32px}
 .fmt button[aria-pressed=true]{background:var(--gold);color:#2a0609;font-weight:700}
+button.wa{background:#25d366;border-color:#25d366;color:#06351c;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+button.wa svg{width:22px;height:22px;flex:none}
 .sw{display:flex;gap:8px;flex-wrap:wrap}
 .sw button{width:44px;padding:0;border:2px solid #fff4}
 .sw button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
@@ -103,7 +105,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:32px}
       <label class="tog"><input type="checkbox" id="caps"> Tudo em maiúsculas</label>
       <div class="row" style="margin-top:8px"><button id="centro">Centralizar na horizontal</button></div>
       </div>
-      <div class="row" style="margin-top:14px"><button class="pri" id="salvar">Gerar o meu convite</button></div>
+      <div class="row" style="margin-top:14px"><button class="wa" id="wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>Enviar pelo WhatsApp</button></div>
+      <div class="row" style="margin-top:10px"><button id="salvar">Guardar imagem</button></div>
       <div id="msg" role="status"></div>
     </div>
 
@@ -353,6 +356,25 @@ async function deliver(name){
 }
 let lastFile=null;
 $('pshare').onclick=async()=>{try{await navigator.share({files:[lastFile],title:'Convite – A Chama Acesa 2'})}catch(e){}};
+
+const SITE='https://rdjcompanypt-hub.github.io/chama-acesa-2/';
+const waText=n=>'O meu convite para o musical de Natal "A Chama Acesa 2 e a Caixa que Rouba Tempo"! 🎄\n\nSábado, 19 de dezembro, às 20h\nAuditório ADVEC Lisboa, Santa Iria de Azóia\nEntrada livre\n\nGera também o teu convite: '+SITE;
+let cache={name:null,file:null},timer=null;
+async function prep(){const n=S.name.trim();if(!n){cache={name:null,file:null};return}
+  const {blob}=await makeBlob(S.name);cache={name:n,file:new File([blob],'Convite-A-Chama-Acesa-2-'+slug(n)+'.png',{type:'image/png'})}}
+$('nome').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(prep,350)});
+$('wa').onclick=async()=>{
+  const n=S.name.trim();
+  if(!n){$('msg').textContent='Escreva o seu nome primeiro.';$('nome').focus();return}
+  if(cache.name!==n||!cache.file){$('msg').textContent='A preparar o convite…';await prep();$('msg').textContent='Pronto: toque outra vez em Enviar pelo WhatsApp.';return}
+  const f=cache.file;
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],text:waText(n)});$('msg').textContent='Escolha o WhatsApp na lista para enviar.'}catch(e){if(e.name!=='AbortError')$('msg').textContent='Não foi possível partilhar. Use Guardar imagem.'}
+    return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();
+  $('msg').textContent='Imagem descarregada. Anexe-a na conversa do WhatsApp que se abriu.';
+  window.open('https://wa.me/?text='+encodeURIComponent(waText(n)),'_blank');
+};
 $('salvar').onclick=()=>{if(!S.name.trim()){$('msg').textContent='Escreva o seu nome primeiro.';$('nome').focus();return}deliver(S.name)};
 $('pclose').onclick=()=>{$('prev').style.display='none'};
 
